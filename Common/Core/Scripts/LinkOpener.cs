@@ -32,19 +32,11 @@ public class LinkOpener : MonoBehaviour, IPointerClickHandler
 
             if (linkInfo.GetLinkID().IndexOf("1") >= 0)
             {
-#if UNITY_IPHONE
-                CrossIos.IOSWebPageShow(About.PPUrlForIOS);
-                return;
-#endif
-                Application.OpenURL(About.PPUrl);
+                GameDataController.Instance.OpenTermsOfService();
             }
             else if (linkInfo.GetLinkID().IndexOf("2") >= 0)
             {
-#if UNITY_IPHONE
-                 CrossIos.IOSWebPageShow(About.TOSURlForIOS);
-                return;
-#endif
-                Application.OpenURL(About.TOSURl);
+                GameDataController.Instance.OpenPrivacyPolicy();
             }
 
 

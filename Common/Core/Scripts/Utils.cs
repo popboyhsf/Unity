@@ -157,7 +157,7 @@ public static class Utils
         catch (System.FormatException)
         {
 
-            Debuger.LogError("对于转换成Float出错 ：" + self);
+            Debug.LogError("对于转换成Float出错 ：" + self);
             return 0;
         }
     }

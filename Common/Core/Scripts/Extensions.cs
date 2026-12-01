@@ -5,7 +5,6 @@ using System.Linq;
 using System.Text;
 using UnityEngine.UI;
 using UnityEngine.Events;
-using Spine.Unity;
 
 /// <summary>
 /// 拓展类
@@ -386,25 +385,6 @@ public static class Extensions
     public static void LookAt2D(this Transform transform, Transform target, float angle = 0)
     {
         LookAt2D(transform, target.position, angle);
-    }
-
-    #endregion
-
-    #region 骨骼动画
-
-    /// <summary>
-    /// 切换骨骼动画资源
-    /// </summary>
-    /// <param name="skeleton"></param>
-    /// <param name="patch">地址</param>
-    public static void ChangeSpineData(this GameObject skeleton, string patch, ref SkeletonAnimation animation)
-    {
-        var data = Resources.Load<SkeletonDataAsset>(patch);
-        if (data == null) Debuger.LogError("皮肤资源地址错误：" + patch);
-        else
-        {
-            animation = SkeletonAnimation.AddToGameObject(skeleton, data);
-        }
     }
 
     #endregion

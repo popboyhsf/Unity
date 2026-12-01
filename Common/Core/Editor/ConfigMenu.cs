@@ -8,7 +8,13 @@ public static class ConfigMenu
     public static void Load<T>() where T : ScriptableObject //SerializedScriptableObject
     {
         var type       = typeof(T);
-        var configPath = $"Assets/DataBase/{type.Name}.asset";
+        var configPath = $"Assets/Game/DataBase/{type.Name}.asset";
+        var directory  = Path.GetDirectoryName(configPath);
+        if (!string.IsNullOrEmpty(directory) && !AssetDatabase.IsValidFolder(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
         if (!File.Exists(configPath))
         {
             var obj = ScriptableObject.CreateInstance<T>();
@@ -21,10 +27,11 @@ public static class ConfigMenu
         AssetDatabase.OpenAsset(asset);
     }
 
-    [MenuItem("Tools/Config/GameConfig")]
-    public static void LoadGameCfg()
+    
+    [MenuItem("Tools/Database/资源映射表")]
+    public static void LoadGirlsModeInfo()
     {
-        Load<GameConfig>();
+        //Load<ResourceMapTable>();
     }
 
     /**

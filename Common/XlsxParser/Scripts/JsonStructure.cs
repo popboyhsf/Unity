@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 
@@ -16,7 +17,7 @@ public static class JsonStructureLoader
         Type type = typeof(T);
         if (!type.IsDefined(typeof(System.SerializableAttribute), true))
         {
-            Debuger.LogError(type.Name + " doesn't has the SerializableAttribute." +
+            Debug.LogError(type.Name + " doesn't has the SerializableAttribute." +
                 "please add it!");
         }
 #if ENCRYPT
@@ -43,6 +44,7 @@ public static class JsonStructureLoader
         }
 #else
         string encrptName = fileName.ToLower(); 
+        encrptName = Regex.Replace(encrptName, "ı", "i", RegexOptions.CultureInvariant);
         TextAsset jsonText = Resources.Load<TextAsset>("Jsons\\" + encrptName);
         string decryptJson = "";
         try

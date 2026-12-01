@@ -14,25 +14,6 @@ using UnityEditor.Animations;
 /// </summary>
 public class ToolsFuck
 {
-    [MenuItem("Tools/GameData/ClearPlayerPrefs(清理玩家数据) &c")]
-    public static void ClearPlayerPrefs()
-    {
-        PlayerPrefs.DeleteAll();
-        PlayerPrefs.Save();
-    }
-
-    [MenuItem("Tools/GameObject/SwithcGameObjectVisible(切换物体显隐状态) &q")]
-    public static void SetObjActive()
-    {
-        GameObject[] selectObjs = Selection.gameObjects;
-        int objCtn = selectObjs.Length;
-        for (int i = 0; i < objCtn; i++)
-        {
-            bool isAcitve = selectObjs[i].activeSelf;
-            selectObjs[i].SetActive(!isAcitve);
-        }
-    }
-
 
     [MenuItem("Assets/Tools/RenameOrder", false, 100)]
     public static void RenameOrder()
@@ -143,11 +124,11 @@ public class ToolsFuck
                         AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(clip));
                     }
                 }
-                Debuger.Log("<color=orange>Added " + clips.Length.ToString() + " clips to controller: </color><color=yellow>" + animatorController.name + "</color>");
+                Debug.Log("<color=orange>Added " + clips.Length.ToString() + " clips to controller: </color><color=yellow>" + animatorController.name + "</color>");
             }
             else
             {
-                Debuger.Log("<color=red>Nothing done. Select a controller that has anim clips to nest.</color>");
+                Debug.Log("<color=red>Nothing done. Select a controller that has anim clips to nest.</color>");
             }
         }
 
