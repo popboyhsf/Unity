@@ -1,0 +1,87 @@
+#!/bin/bash
+# Quiblo Xcode patch. Uses only the tools included with macOS.
+set -euo pipefail
+export LC_ALL=C
+die() { printf '已停止：%s\n' "$*" >&2; exit 1; }
+package=$(cd -P "$(dirname "$0")" && pwd)
+manifest="$package/Changes.tsv"
+check_only=0
+if [[ ${1:-} == --check ]]; then check_only=1; shift; fi
+if (( $# > 1 )); then die "用法：bash Apply.command [--check] [Xcode工程目录]"; fi
+root=${1:-}
+if [[ -z $root ]]; then
+    root=$(osascript -e 'POSIX path of (choose folder with prompt "选择包含 Unity-iPhone.xcodeproj 的现有工程目录")') || exit 1
+fi
+if [[ ${root%/} == *.xcodeproj ]]; then root=$(dirname "${root%/}"); fi
+root=$(cd -P "$root" && pwd) || die "无法打开工程目录。"
+[[ -f "$root/Unity-iPhone.xcodeproj/project.pbxproj" && -d "$root/Il2CppOutputProject/Source/il2cppOutput" ]] || die "目录中未找到 Unity iOS Xcode 工程。"
+[[ -s $manifest && ! -L $manifest ]] || die "缺少文件清单。请重新解压完整 ZIP。"
+
+hash_file() {
+    if [[ ! -e $1 ]]; then printf '%s\n' '-'; return; fi
+    [[ -f $1 ]] || die "不是普通文件：$1"
+    local sum
+    if command -v shasum >/dev/null 2>&1; then sum=$(shasum -a 256 < "$1")
+    else sum=$(sha256sum < "$1"); fi
+    printf '%s\n' "${sum%% *}"
+}
+
+safe_path() {
+    local base=$1 rel=$2 part path=$1
+    case "$rel" in
+        Data/*|Il2CppOutputProject/Source/il2cppOutput/*|Libraries/RegisterFeatures.cpp|Libraries/RegisterFeatures.h|Libraries/lib_burst_generated.cpp|Libraries/lib_burst_generated.a|Libraries/libiPhone-lib.a) ;;
+        *) die "超出 Unity 运行文件范围：$rel" ;;
+    esac
+    case "/$rel/" in */../*|*/./*|*//*|*\\*|*.xcodeproj/*|*.xcworkspace/*|*.entitlements/|*.plist/|*.xcconfig/|*/boot.config/) die "不允许的路径：$rel";; esac
+    [[ ! -L $base ]] || die "目录是符号链接：$base"
+    local -a parts
+    IFS=/ read -r -a parts <<< "$rel"
+    for part in "${parts[@]}"; do
+        path="$path/$part"
+        [[ ! -L $path ]] || die "拒绝覆盖符号链接：$path"
+    done
+}
+
+# Preflight the complete patch before writing anything. A file already at the new hash is safe to skip on retries.
+count=0
+while IFS=$'\t' read -r old new rel; do
+    [[ -n $rel && $old =~ ^(-|[0-9a-f]{64})$ && $new =~ ^(-|[0-9a-f]{64})$ ]] || die "文件清单损坏。"
+    safe_path "$root" "$rel"
+    if [[ $old != "$new" && $new != - ]]; then
+        safe_path "$package/Payload" "$rel"
+        [[ $(hash_file "$package/Payload/$rel") == "$new" ]] || die "补丁文件缺失或损坏：$rel"
+    fi
+    got=$(hash_file "$root/$rel")
+    [[ $got == "$old" || $got == "$new" ]] || die "文件与基准不符，可能选错版本或在 Mac 上手动改过：$rel"
+    if [[ $got != "$new" ]]; then count=$((count+1)); fi
+done < "$manifest"
+printf '基准和 ZIP 校验通过，待更新 %d 个文件。\n' "$count"
+if (( check_only || count == 0 )); then exit 0; fi
+
+stage=
+trap 'if [[ -n $stage ]]; then rm -f "$stage"; fi' EXIT
+while IFS=$'\t' read -r old new rel; do
+    [[ $old != "$new" ]] || continue
+    dst="$root/$rel"
+    safe_path "$root" "$rel"
+    got=$(hash_file "$dst")
+    [[ $got != "$new" ]] || continue
+    [[ $got == "$old" ]] || die "校验后又有其他程序修改了 $rel，请重新检查。"
+    if [[ $new == - ]]; then
+        rm "$dst"
+    else
+        dir=$(dirname "$dst"); mkdir -p "$dir"
+        stage=$(mktemp "$dir/.quiblo-patch.XXXXXX")
+        cp "$package/Payload/$rel" "$stage"
+        [[ $(hash_file "$stage") == "$new" ]] || die "复制校验失败：$rel"
+        mode=644
+        if [[ -f $dst ]]; then
+            if [[ $OSTYPE == darwin* ]]; then mode=$(stat -f '%Lp' "$dst")
+            else mode=$(stat -c '%a' "$dst"); fi
+        fi
+        chmod "$mode" "$stage"
+        mv -f "$stage" "$dst"
+        stage=
+    fi
+done < "$manifest"
+printf '已更新 %d 个 Unity 运行文件。请用原来的 Xcode 工程或 workspace 重新 Build / Archive。\n' "$count"
